@@ -350,8 +350,8 @@ export function App() {
           </div>
 
           {data && !data.skeleton.repoRoot.startsWith('demo://') && data.changes.gitAvailable && (
-            <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1">
-              <GitBranch className="h-3.5 w-3.5 text-slate-400" />
+            <div className="flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2">
+              <GitBranch className="h-3.5 w-3.5 shrink-0 text-slate-400" />
               <select
                 value={compareMode === 'working' ? '__working__' : selectedCommit}
                 onChange={(e) => {
@@ -365,14 +365,17 @@ export function App() {
                     analyzeLocal(data.skeleton.repoRoot, 'commit', val, sourcePreset === 'self' ? 'self' : 'custom');
                   }
                 }}
-                className="max-w-[165px] bg-transparent text-xs font-medium text-slate-700 focus:outline-none"
+                className="h-7 w-[175px] truncate whitespace-nowrap bg-transparent text-xs font-medium text-slate-700 focus:outline-none"
               >
                 <option value="__working__">工作区未提交改动</option>
-                {data.commits.map((c) => (
-                  <option key={c.hash} value={c.hash}>
-                    [{c.shortHash}] {c.subject}
-                  </option>
-                ))}
+                {data.commits.map((c) => {
+                  const shortSubj = c.subject.length > 22 ? `${c.subject.slice(0, 22)}…` : c.subject;
+                  return (
+                    <option key={c.hash} value={c.hash} title={`[${c.shortHash}] ${c.subject}`}>
+                      [{c.shortHash}] {shortSubj}
+                    </option>
+                  );
+                })}
               </select>
             </div>
           )}
@@ -517,22 +520,26 @@ export function App() {
           )}
 
           {data && activeTab === 'graph' && (
-            <ReactFlow
-              nodes={nodes}
-              edges={flowEdges}
-              nodeTypes={nodeTypes}
-              onNodeClick={(_e, node) =>
-                setSelectedModuleId((prev) => (prev === node.id ? null : node.id))
-              }
-              onPaneClick={() => setSelectedModuleId(null)}
-              fitView
-              fitViewOptions={{ padding: 0.16 }}
-              minZoom={0.4}
-              maxZoom={1.5}
-            >
-              <Background color="#cbd5e1" gap={20} size={1} />
-              <Controls showInteractive={false} />
-            </ReactFlow>
+            <div className="h-full w-full">
+              <ReactFlow
+                key={`${data.skeleton.repoRoot}-${data.skeleton.totalFiles}`}
+                nodes={nodes}
+                edges={flowEdges}
+                nodeTypes={nodeTypes}
+                nodesDraggable={false}
+                onNodeClick={(_e, node) =>
+                  setSelectedModuleId((prev) => (prev === node.id ? null : node.id))
+                }
+                onPaneClick={() => setSelectedModuleId(null)}
+                fitView
+                fitViewOptions={{ padding: 0.2 }}
+                minZoom={0.35}
+                maxZoom={1.5}
+              >
+                <Background color="#cbd5e1" gap={20} size={1} />
+                <Controls showInteractive={false} />
+              </ReactFlow>
+            </div>
           )}
         </main>
 

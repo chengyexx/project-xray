@@ -125,7 +125,7 @@ const ROLE_BUCKETS = [
     subtitle: 'Pages & Routes',
     category: 'ui',
     description: '用户直接看到的页面视图、路由入口与页面级容器',
-    match: /(^|\/)(pages?|views?|routes?|screens?|app)\//i,
+    match: /(^|\/)(pages?|views?|routes?|screens?|app|panel|dashboard|frontend|web)\//i,
   },
   {
     id: 'components',
@@ -142,6 +142,14 @@ const ROLE_BUCKETS = [
     category: 'logic',
     description: '管理数据状态、表单交互、业务流程的 Hooks 与 Store',
     match: /(^|\/)(hooks?|composables?|stores?|state|contexts?|redux|zustand)\//i,
+  },
+  {
+    id: 'tools',
+    name: '工具与技能扩展',
+    subtitle: 'Tools & Plugins',
+    category: 'logic',
+    description: 'Agent 工具集、插件能力或独立扩展命令',
+    match: /(^|\/)(tools?|plugins?|skills?|extensions?)\//i,
   },
   {
     id: 'services',
@@ -165,7 +173,7 @@ const ROLE_BUCKETS = [
     subtitle: 'Models & Types',
     category: 'data',
     description: '定义系统的数据格式、接口协议、校验规则与领域模型',
-    match: /(^|\/)(types?|models?|schemas?|entities?|interfaces?|constants?)\//i,
+    match: /(^|\/)(types?|models?|schemas?|entities?|interfaces?|constants?|memory|data)\//i,
   },
   {
     id: 'utils',
@@ -173,7 +181,7 @@ const ROLE_BUCKETS = [
     subtitle: 'Utils & Helpers',
     category: 'infra',
     description: '通用的格式化、解析器、日志与跨模块辅助函数',
-    match: /(^|\/)(utils?|lib|helpers?|shared|common|tools?)\//i,
+    match: /(^|\/)(utils?|lib|helpers?|shared|common)\//i,
   },
   {
     id: 'tests',
@@ -217,6 +225,20 @@ export function assignModule(relFile) {
     };
   }
 
+  // Split nested subsystems inside core/server/backend (e.g. core/memory/* -> Core · Memory)
+  const parts = posix.split('/');
+  if (parts.length >= 3 && /^(core|server|backend|engine)$/i.test(parts[0])) {
+    const sub = parts[1];
+    const prettySub = sub.replace(/[-_]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+    return {
+      id: `sub:${parts[0]}/${sub}`,
+      name: `${parts[0]} · ${prettySub}`,
+      subtitle: `${parts[0]}/${sub}`,
+      category: /^(memory|data|db|store|models?)$/i.test(sub) ? 'data' : 'logic',
+      description: `位于 ${parts[0]}/${sub}/ 的独立子系统能力`,
+    };
+  }
+
   // Role-based layers
   for (const bucket of ROLE_BUCKETS) {
     if (bucket.id === 'tests') continue;
@@ -232,12 +254,11 @@ export function assignModule(relFile) {
   }
 
   // Top-level directory fallback (other than src/)
-  const parts = posix.split('/');
   if (parts.length >= 2 && parts[0] !== 'src') {
     const folder = parts[0];
     return {
       id: `dir:${folder}`,
-      name: `${folder} 模块`,
+      name: `${folder} 核心模块`,
       subtitle: folder,
       category: 'logic',
       description: `位于 ${folder}/ 目录下的核心功能文件`,

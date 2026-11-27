@@ -56,7 +56,7 @@ export function ModuleNode({ data }: NodeProps<ModuleFlowNode>) {
 
   return (
     <div
-      className={`relative w-[228px] overflow-hidden rounded-xl border bg-white shadow-xs transition-all duration-150 ${
+      className={`relative w-[228px] overflow-hidden rounded-xl border bg-white shadow-sm transition-all duration-150 ${
         selected
           ? 'border-slate-900 shadow-md ring-2 ring-slate-900/10'
           : status === 'impacted'

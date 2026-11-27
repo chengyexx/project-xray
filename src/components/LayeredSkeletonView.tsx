@@ -149,6 +149,12 @@ export function LayeredSkeletonView({
     const height = container.scrollHeight;
     setSvgSize({ width, height });
 
+    const layerIdxByModule = new Map<string, number>();
+    grouped.forEach((g, idx) => {
+      for (const item of g.items) layerIdxByModule.set(item.id, idx);
+    });
+    const edgeSet = new Set(edges.map((e) => `${e.source}->${e.target}`));
+
     const nextPaths: ComputedPath[] = [];
     for (const edge of edges) {
       if (!visibleSet.has(edge.source) || !visibleSet.has(edge.target)) continue;
@@ -158,12 +164,16 @@ export function LayeredSkeletonView({
 
       const sRect = srcEl.getBoundingClientRect();
       const tRect = tgtEl.getBoundingClientRect();
+      const sLayer = layerIdxByModule.get(edge.source) ?? 0;
+      const tLayer = layerIdxByModule.get(edge.target) ?? 0;
+      const isMutual = edgeSet.has(`${edge.target}->${edge.source}`);
+      const mutualOffset = isMutual ? (edge.source < edge.target ? -12 : 12) : 0;
 
-      const sx = sRect.left - cRect.left + container.scrollLeft + sRect.width / 2;
+      const sx = sRect.left - cRect.left + container.scrollLeft + sRect.width / 2 + mutualOffset;
       const syTop = sRect.top - cRect.top + container.scrollTop;
       const syBot = syTop + sRect.height;
 
-      const tx = tRect.left - cRect.left + container.scrollLeft + tRect.width / 2;
+      const tx = tRect.left - cRect.left + container.scrollLeft + tRect.width / 2 + mutualOffset;
       const tyTop = tRect.top - cRect.top + container.scrollTop;
       const tyBot = tyTop + tRect.height;
 
@@ -174,8 +184,9 @@ export function LayeredSkeletonView({
       let d = '';
 
       const sameRow = Math.abs(syTop - tyTop) < 28;
+      const skipsLayer = Math.abs(sLayer - tLayer) >= 2 && Math.abs(sx - tx) < sRect.width * 0.65;
+
       if (sameRow) {
-        // Horizontal arc along bottom edge for same-layer dependencies
         const leftToRight = sx <= tx;
         x1 = leftToRight
           ? sRect.right - cRect.left + container.scrollLeft
@@ -187,14 +198,27 @@ export function LayeredSkeletonView({
         y2 = tyTop + tRect.height / 2;
         const lift = Math.min(44, Math.max(22, Math.abs(x2 - x1) * 0.18));
         d = `M ${x1} ${y1} C ${x1} ${y1 - lift}, ${x2} ${y2 - lift}, ${x2} ${y2}`;
+      } else if (skipsLayer) {
+        // Route around intermediate cards along the left/right gutter to prevent line-through-card overlap
+        const goLeft = sRect.left - cRect.left < 160;
+        const sideAnchorS = goLeft
+          ? sRect.left - cRect.left + container.scrollLeft
+          : sRect.right - cRect.left + container.scrollLeft;
+        const sideAnchorT = goLeft
+          ? tRect.left - cRect.left + container.scrollLeft
+          : tRect.right - cRect.left + container.scrollLeft;
+        const gutterOffset = goLeft ? -34 : 34;
+        x1 = sideAnchorS;
+        y1 = syTop + sRect.height * 0.5;
+        x2 = sideAnchorT;
+        y2 = tyTop + tRect.height * 0.5;
+        d = `M ${x1} ${y1} C ${x1 + gutterOffset} ${y1}, ${x2 + gutterOffset} ${y2}, ${x2} ${y2}`;
       } else if (syTop < tyTop) {
-        // Top layer -> Lower layer
         y1 = syBot;
         y2 = tyTop;
         const dy = Math.max(28, (y2 - y1) * 0.5);
         d = `M ${x1} ${y1} C ${x1} ${y1 + dy}, ${x2} ${y2 - dy}, ${x2} ${y2}`;
       } else {
-        // Lower layer -> Upper layer (reverse edge)
         y1 = syTop;
         y2 = tyBot;
         const dy = Math.max(28, (y1 - y2) * 0.5);
