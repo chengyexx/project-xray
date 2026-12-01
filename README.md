@@ -18,3 +18,7 @@ npm start
 ```
 
 启动后访问 `http://localhost:4321`（开发模式可运行 `npm run dev`，前端在 `http://localhost:5173`）。
+
+## 调研与设计文档
+
+- 技术范式、竞品分析、可视化 Agent Skill 生态调研及后续开发交接建议见：[docs/RESEARCH.md](./docs/RESEARCH.md)
